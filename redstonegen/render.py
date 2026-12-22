@@ -82,10 +82,10 @@ class Canvas:
         view = f"{x0:.0f} {y0:.0f} {width:.0f} {height:.0f}"
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" role="img" {STROKE}>']
         out.append(f"<title>{title}</title>")
-        names = {color: f"c{i}" for i, color in enumerate(dict.fromkeys(c for c, _ in self.shapes))}
-        rules = (f".{name}{{fill:{color};stroke:{shade(color, .8)}}}" for color, name in names.items())
+        colors = dict.fromkeys(color for color, _ in self.shapes)
+        rules = (f".r{c[1:]}{{fill:{c};stroke:{shade(c, .8)}}}" for c in colors)
         out.append(f"<style>{''.join(rules)}</style>")
-        out += [f'<path class="{names[color]}" d="{self._path(points)}"/>' for color, points in self.shapes]
+        out += [f'<path class="r{c[1:]}" d="{self._path(points)}"/>' for c, points in self.shapes]
         return "\n".join(out) + "\n</svg>\n"
 
 
