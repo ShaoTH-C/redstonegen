@@ -87,7 +87,8 @@ BUILDS = {
 def check(build: Build, limit: int = 512) -> tuple[int, int]:
     sim = Simulator(build.circuit)
     count = 2 ** len(build.inputs)
-    cases = range(count) if count <= limit else random.Random(0).sample(range(count), limit)
+    rng = random.Random(0)
+    cases = range(count) if count <= limit else [rng.getrandbits(len(build.inputs)) for _ in range(limit)]
     right = 0
     for n in cases:
         bits = [n >> i & 1 for i in range(len(build.inputs))]

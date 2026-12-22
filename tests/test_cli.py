@@ -38,6 +38,10 @@ def test_adder_command(tmp_path, capsys):
     assert (tmp_path / "adder.svg").read_text().startswith("<svg")
 
 
+def test_widest_adder():
+    assert check(BUILDS["adder"](32), limit=8) == (8, 8)
+
+
 def test_bad_arguments(capsys):
     with pytest.raises(SystemExit):
         main(["adder", "--on", "a9"])
