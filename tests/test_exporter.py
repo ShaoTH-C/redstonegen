@@ -9,7 +9,7 @@ def test_mcfunction_relative_coords():
     c.place(1, 0, 0, repeater(Direction.EAST, delay=2))
     body = to_mcfunction(c)
     assert "setblock ~ ~ ~ minecraft:stone" in body
-    assert "setblock ~1 ~ ~ minecraft:repeater[delay=2,facing=east]" in body
+    assert "setblock ~1 ~ ~ minecraft:repeater[delay=2,facing=west," in body
 
 
 def test_mcfunction_absolute_origin():

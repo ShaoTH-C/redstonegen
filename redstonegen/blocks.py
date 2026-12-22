@@ -68,6 +68,9 @@ class Block:
     def props_dict(self) -> dict[str, str]:
         return dict(self.properties)
 
+    def but(self, **props) -> "Block":
+        return Block.make(self.name, **{**self.props_dict(), **props})
+
 
 def air() -> Block:
     return Block.make("minecraft:air")
@@ -77,24 +80,32 @@ def stone() -> Block:
     return Block.make("minecraft:stone")
 
 
+def concrete(color: str) -> Block:
+    return Block.make(f"minecraft:{color}_concrete")
+
+
 def dust() -> Block:
     return Block.make("minecraft:redstone_wire")
 
 
-def repeater(facing: Direction, delay: int = 1) -> Block:
-    if not facing.is_horizontal:
-        raise ValueError("repeater facing must be horizontal")
+# in the game facing points from the output back to the input, towards is the way the signal goes
+
+def repeater(towards: Direction, delay: int = 1) -> Block:
+    if not towards.is_horizontal:
+        raise ValueError("repeaters only point sideways")
     if not 1 <= delay <= 4:
         raise ValueError("repeater delay must be 1..4")
-    return Block.make("minecraft:repeater", facing=facing, delay=delay)
+    return Block.make("minecraft:repeater", facing=towards.opposite(), delay=delay,
+                      locked=False, powered=False)
 
 
-def comparator(facing: Direction, mode: str = "compare") -> Block:
-    if not facing.is_horizontal:
-        raise ValueError("comparator facing must be horizontal")
+def comparator(towards: Direction, mode: str = "compare") -> Block:
+    if not towards.is_horizontal:
+        raise ValueError("comparators only point sideways")
     if mode not in ("compare", "subtract"):
         raise ValueError("mode must be 'compare' or 'subtract'")
-    return Block.make("minecraft:comparator", facing=facing, mode=mode)
+    return Block.make("minecraft:comparator", facing=towards.opposite(), mode=mode,
+                      powered=False)
 
 
 def torch() -> Block:
@@ -132,5 +143,4 @@ def piston(facing: Direction, sticky: bool = False) -> Block:
 
 def button(face: str = "floor", facing: Direction = Direction.NORTH,
            material: str = "stone") -> Block:
-    name = f"minecraft:{material}_button"
-    return Block.make(name, face=face, facing=facing, powered=False)
+    return Block.make(f"minecraft:{material}_button", face=face, facing=facing, powered=False)

@@ -1,4 +1,4 @@
-from redstonegen.blocks import Block, Direction, dust, repeater, wall_torch, stone
+from redstonegen.blocks import Block, Direction, comparator, dust, repeater, wall_torch, stone
 
 
 def test_block_state_string_no_props():
@@ -36,3 +36,8 @@ def test_block_is_hashable():
 def test_direction_offset_and_opposite():
     assert Direction.EAST.offset == (1, 0, 0)
     assert Direction.NORTH.opposite() == Direction.SOUTH
+
+
+def test_diodes_face_their_input():
+    assert repeater(Direction.EAST).props_dict()["facing"] == "west"
+    assert comparator(Direction.NORTH).props_dict()["facing"] == "south"
