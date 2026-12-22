@@ -1,0 +1,23 @@
+{
+  "minecraft:air": {},
+  "minecraft:comparator": {"facing": ["north", "south", "west", "east"], "mode": ["compare", "subtract"], "powered": ["true", "false"]},
+  "minecraft:glass": {},
+  "minecraft:lever": {"face": ["floor", "wall", "ceiling"], "facing": ["north", "south", "west", "east"], "powered": ["true", "false"]},
+  "minecraft:light_blue_concrete": {},
+  "minecraft:lime_concrete": {},
+  "minecraft:observer": {"facing": ["north", "east", "south", "west", "up", "down"], "powered": ["true", "false"]},
+  "minecraft:orange_concrete": {},
+  "minecraft:piston": {"extended": ["true", "false"], "facing": ["north", "east", "south", "west", "up", "down"]},
+  "minecraft:redstone_block": {},
+  "minecraft:redstone_lamp": {"lit": ["true", "false"]},
+  "minecraft:redstone_torch": {"lit": ["true", "false"]},
+  "minecraft:redstone_wall_torch": {"facing": ["north", "south", "west", "east"], "lit": ["true", "false"]},
+  "minecraft:redstone_wire": {"east": ["up", "side", "none"], "north": ["up", "side", "none"], "power": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"], "south": ["up", "side", "none"], "west": ["up", "side", "none"]},
+  "minecraft:repeater": {"delay": ["1", "2", "3", "4"], "facing": ["north", "south", "west", "east"], "locked": ["true", "false"], "powered": ["true", "false"]},
+  "minecraft:smooth_stone": {},
+  "minecraft:sticky_piston": {"extended": ["true", "false"], "facing": ["north", "east", "south", "west", "up", "down"]},
+  "minecraft:stone": {},
+  "minecraft:stone_button": {"face": ["floor", "wall", "ceiling"], "facing": ["north", "south", "west", "east"], "powered": ["true", "false"]},
+  "minecraft:white_concrete": {},
+  "minecraft:yellow_concrete": {}
+}
