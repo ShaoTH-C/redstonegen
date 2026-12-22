@@ -39,12 +39,22 @@ class Circuit:
     def merge(self, other: "Circuit", offset: Coord = (0, 0, 0),
               port_prefix: str = "") -> "Circuit":
         ox, oy, oz = offset
-        for (x, y, z), block in other.blocks.items():
-            self.blocks[(x + ox, y + oy, z + oz)] = block
+        for (x, y, z), block in other:
+            p = (x + ox, y + oy, z + oz)
+            if self.blocks.get(p, block) != block:
+                raise ValueError(f"{block.name} would replace {self.blocks[p].name} at {p}")
+            self.blocks[p] = block
         for name, (x, y, z) in other.ports.items():
-            full = f"{port_prefix}{name}" if port_prefix else name
-            self.ports[full] = (x + ox, y + oy, z + oz)
+            self.ports[port_prefix + name] = (x + ox, y + oy, z + oz)
         return self
+
+    def mirrored(self) -> "Circuit":
+        swap = {"north": "south", "south": "north"}
+        out = Circuit(ports={n: (x, y, -z) for n, (x, y, z) in self.ports.items()})
+        for (x, y, z), b in self:
+            props = {swap.get(k, k): swap.get(v, v) for k, v in b.properties}
+            out.place(x, y, -z, Block.make(b.name, **props))
+        return out
 
     def bbox(self) -> tuple[Coord, Coord]:
         if not self.blocks:
