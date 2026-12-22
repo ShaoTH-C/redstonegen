@@ -1,0 +1,9 @@
+name: redstonegen
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pytest
+  - pip:
+      - litemapy>=0.10.0
