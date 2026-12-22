@@ -1,4 +1,6 @@
-from redstonegen.blocks import dust, stone
+import pytest
+
+from redstonegen.blocks import Direction, dust, stone, wall_torch
 from redstonegen.circuit import Circuit
 
 
@@ -46,3 +48,19 @@ def test_fill():
     c.fill((0, 0, 0), (2, 0, 1), stone())
     assert len(c) == 6
     assert c.get(1, 0, 1) == stone()
+
+
+def test_merge_refuses_to_overwrite():
+    c = Circuit().place(0, 0, 0, stone()).set_port("in", 0, 0, 0)
+    assert len(c.merge(c)) == 1
+    with pytest.raises(ValueError, match="would replace"):
+        c.merge(Circuit().place(0, 0, 0, dust()))
+    with pytest.raises(ValueError, match="already a port"):
+        c.merge(Circuit().set_port("in", 1, 0, 0))
+
+
+def test_mirrored_swaps_north_and_south():
+    c = Circuit().place(1, 0, 2, wall_torch(Direction.NORTH)).set_port("p", 1, 0, 2)
+    m = c.mirrored()
+    assert m.get(1, 0, -2) == wall_torch(Direction.SOUTH) and m.port("p") == (1, 0, -2)
+    assert m.mirrored() == c

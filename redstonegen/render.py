@@ -6,6 +6,7 @@ from .simulator import FULL, Simulator, step
 
 UNIT = 20
 SPREAD = cos(radians(30))
+STROKE = 'stroke-width=".6" stroke-linejoin="round"'
 
 COLORS = {
     "stone": "#c3c6cc",
@@ -13,6 +14,7 @@ COLORS = {
     "glass": "#dcebf0",
     "redstone_block": "#c0281c",
     "white_concrete": "#f2f1ec",
+    "black_concrete": "#34373f",
     "light_blue_concrete": "#6fb3dc",
     "orange_concrete": "#ef9b4f",
     "lime_concrete": "#9ac468",
@@ -46,6 +48,14 @@ class Canvas:
         self.ys += [p[1] for p in points]
         self.shapes.append((color, points))
 
+    def _path(self, points) -> str:
+        (x, y), *rest = points
+        out = f"M{x:g},{y:g}l"
+        for nx, ny in rest:
+            out += f"{nx - x:.3g},{ny - y:.3g} "
+            x, y = nx, ny
+        return out.rstrip() + "z"
+
     def box(self, lo, hi, color: str, top=True, west=True, south=True, inset=None) -> None:
         (x0, y0, z0), (x1, y1, z1) = lo, hi
         m = 0.2
@@ -70,11 +80,12 @@ class Canvas:
         x0, y0 = min(self.xs) - pad, min(self.ys) - pad
         width, height = max(self.xs) + pad - x0, max(self.ys) + pad - y0
         view = f"{x0:.0f} {y0:.0f} {width:.0f} {height:.0f}"
-        out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" stroke-width=".6" '
-               'stroke-linejoin="round" role="img">', f"<title>{title}</title>"]
-        for color, points in self.shapes:
-            path = " ".join(f"{x:g},{y:g}" for x, y in points)
-            out.append(f'<polygon points="{path}" fill="{color}" stroke="{shade(color, .8)}"/>')
+        out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" role="img" {STROKE}>']
+        out.append(f"<title>{title}</title>")
+        names = {color: f"c{i}" for i, color in enumerate(dict.fromkeys(c for c, _ in self.shapes))}
+        rules = (f".{name}{{fill:{color};stroke:{shade(color, .8)}}}" for color, name in names.items())
+        out.append(f"<style>{''.join(rules)}</style>")
+        out += [f'<path class="{names[color]}" d="{self._path(points)}"/>' for color, points in self.shapes]
         return "\n".join(out) + "\n</svg>\n"
 
 

@@ -63,9 +63,14 @@ class Simulator:
         self.locks = {p: self._lock_inputs(p) for p, k in self.kind.items() if k == "repeater"}
         self.delay = {p: int(self.props[p].get("delay", 1)) for p in self.locks}
 
+        self.users: dict[Coord, set[Coord]] = {}
+        for p in self.inputs:
+            for q in (*self.inputs[p], *self.locks.get(p, ())):
+                self.users.setdefault(self.net_of.get(q, q), set()).add(p)
+
         self.time = 0
         self.due: dict[Coord, int] = {}
-        self._react(p for p, on in self.on.items() if on)
+        self._react(list(self.on))
 
     def _facing(self, p: Coord) -> Direction:
         return Direction(self.props[p]["facing"])
@@ -181,13 +186,13 @@ class Simulator:
 
         self.feeds = {p: [q for d in Direction for q in self._weak(step(p, d), d, dust=False)]
                       for p in self.arms}
+        self.net_of = {p: root(p) for p in self.arms}
         self.nets: dict[Coord, list[Coord]] = {}
-        self.nets_of: dict[Coord, set[Coord]] = {}
-        for p in self.arms:
-            net = root(p)
+        self.fed_by: dict[Coord, set[Coord]] = {}
+        for p, net in self.net_of.items():
             self.nets.setdefault(net, []).append(p)
             for source in self.feeds[p]:
-                self.nets_of.setdefault(source, set()).add(net)
+                self.fed_by.setdefault(source, set()).add(net)
 
     def _live(self, p: Coord) -> bool:
         return self.power[p] > 0 if p in self.power else self.on[p]
@@ -207,10 +212,12 @@ class Simulator:
             edge = [p for q in edge for p in self.reach[q] if self.power[p] < level]
             self.power.update(dict.fromkeys(edge, level))
 
-    def _react(self, changed) -> None:
-        for net in {n for p in changed for n in self.nets_of.get(p, ())}:
+    def _react(self, changed: list[Coord]) -> None:
+        nets = {net for p in changed for net in self.fed_by.get(p, ())}
+        for net in nets:
             self._flood(net)
-        for p in self.inputs:
+        touched = {p for q in (*changed, *nets) for p in self.users.get(q, ())}
+        for p in touched.union(p for p in changed if p in self.inputs):
             kind = self.kind[p]
             want = self._driven(p) != (kind == "torch")
             if want == self.on[p] or p in self.due:

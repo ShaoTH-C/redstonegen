@@ -46,7 +46,10 @@ class Circuit:
                 raise ValueError(f"{block.name} would replace {self.blocks[p].name} at {p}")
             self.blocks[p] = block
         for name, (x, y, z) in other.ports.items():
-            self.ports[port_prefix + name] = (x + ox, y + oy, z + oz)
+            p = (x + ox, y + oy, z + oz)
+            if self.ports.get(port_prefix + name, p) != p:
+                raise ValueError(f"there is already a port called {port_prefix + name}")
+            self.ports[port_prefix + name] = p
         return self
 
     def mirrored(self) -> "Circuit":
