@@ -6,6 +6,7 @@ from .adders import full_adder, half_adder, ripple_adder
 from .bench import add_lever, on_bench
 from .blocks import Direction
 from .circuit import Circuit
+from .display import DIGITS, SEGMENTS, calculator, hex_display
 from .gates import AND, NOT, OR, XOR
 from .simulator import Simulator
 
@@ -47,6 +48,29 @@ def adder(bits: int = 4) -> Build:
     return Build(c, inputs + ["cin"], outputs, expected)
 
 
+def _lamps(digit: int) -> tuple:
+    return tuple(int(name in DIGITS[digit]) for name, cells in SEGMENTS.items() for _ in cells)
+
+
+def _display() -> Build:
+    inputs = [f"in{i}" for i in range(4)]
+    c = on_bench(hex_display(), inputs, [])
+    outputs = [port for port in c.ports if port.startswith("seg_")]
+    return Build(c, inputs, outputs, lambda *bits: _lamps(sum(bit << i for i, bit in enumerate(bits))))
+
+
+def _calculator() -> Build:
+    plain = adder(4)
+    c = on_bench(calculator(), plain.inputs[:-1], ["cout"])
+    add_lever(c, "cin", Direction.EAST)
+    outputs = [port for port in c.ports if port.startswith("seg_")] + ["cout"]
+
+    def expected(*levers):
+        *low, carry = plain.expected(*levers)
+        return (*_lamps(sum(bit << i for i, bit in enumerate(low))), carry)
+    return Build(c, plain.inputs, outputs, expected)
+
+
 BUILDS = {
     "not": lambda bits: _gate(NOT, lambda a: 1 - a),
     "or": lambda bits: _gate(OR, lambda a, b: a | b),
@@ -55,6 +79,8 @@ BUILDS = {
     "half-adder": lambda bits: _half_adder(),
     "full-adder": lambda bits: _full_adder(),
     "adder": adder,
+    "display": lambda bits: _display(),
+    "calculator": lambda bits: _calculator(),
 }
 
 
