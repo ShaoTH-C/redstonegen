@@ -27,12 +27,13 @@ def read_function(text, origin=(0, 0, 0)):
     return {p: b for p, b in world.items() if b.name != "minecraft:air"}
 
 
-class Nbt:
-    NUMBERS = {1: ">b", 2: ">h", 3: ">i", 4: ">q", 5: ">f", 6: ">d"}
-    ARRAYS = {7: "b", 11: "i", 12: "q"}
+NUMBERS = {1: ">b", 2: ">h", 3: ">i", 4: ">q", 5: ">f", 6: ">d"}
+ARRAYS = {7: ">b", 11: ">i", 12: ">q"}
 
+
+class Nbt:
     def __init__(self, path):
-        self.data, self.at = gzip.open(path).read(), 0
+        self.data, self.at = gzip.decompress(path.read_bytes()), 0
         assert self.number(">b") == 10
         self.text()
         self.root = self.value(10)
@@ -49,10 +50,10 @@ class Nbt:
         return self.data[self.at - size:self.at].decode("utf-8")
 
     def value(self, tag):
-        if tag in self.NUMBERS:
-            return self.number(self.NUMBERS[tag])
-        if tag in self.ARRAYS:
-            return [self.number(">" + self.ARRAYS[tag]) for _ in range(self.number(">i"))]
+        if tag in NUMBERS:
+            return self.number(NUMBERS[tag])
+        if tag in ARRAYS:
+            return [self.number(ARRAYS[tag]) for _ in range(self.number(">i"))]
         if tag == 8:
             return self.text()
         if tag == 9:

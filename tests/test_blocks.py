@@ -1,4 +1,4 @@
-from redstonegen.blocks import Block, Direction, comparator, dust, repeater, wall_torch, stone
+from redstonegen.blocks import Block, Direction, comparator, dust, repeater, stone, wall_torch
 
 
 def test_block_state_string_no_props():

@@ -1,5 +1,6 @@
+from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Iterator
+
 from .blocks import Block
 
 Coord = tuple[int, int, int]

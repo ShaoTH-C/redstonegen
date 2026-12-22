@@ -1,5 +1,5 @@
+from redstonegen.blocks import dust, stone
 from redstonegen.circuit import Circuit
-from redstonegen.blocks import stone, dust
 
 
 def test_place_and_get():

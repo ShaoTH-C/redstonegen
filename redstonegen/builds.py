@@ -1,0 +1,72 @@
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from .adders import full_adder, half_adder, ripple_adder
+from .bench import add_lever, on_bench
+from .blocks import Direction
+from .circuit import Circuit
+from .gates import AND, NOT, OR, XOR
+from .simulator import Simulator
+
+
+@dataclass
+class Build:
+    circuit: Circuit
+    inputs: list[str]
+    outputs: list[str]
+    expected: Callable[..., tuple]
+
+
+def _gate(make, expected) -> Build:
+    gate = make()
+    inputs = [p for p in gate.ports if p.startswith("in")]
+    return Build(on_bench(gate, inputs, ["out"]), inputs, ["out"], lambda *bits: (expected(*bits),))
+
+
+def _half_adder() -> Build:
+    inputs, outputs = ["a", "b"], ["sum", "carry"]
+    return Build(on_bench(half_adder(), inputs, outputs), inputs, outputs, lambda a, b: (a ^ b, a & b))
+
+
+def _full_adder() -> Build:
+    c = on_bench(full_adder(), ["a", "b"], ["sum"])
+    add_lever(c, "cin", Direction.EAST)
+    return Build(c, ["a", "b", "cin"], ["sum", "cout"], lambda *bits: (sum(bits) % 2, sum(bits) // 2))
+
+
+def adder(bits: int = 4) -> Build:
+    inputs = [f"{n}{i}" for n in "ab" for i in range(bits)]
+    outputs = [f"sum{i}" for i in range(bits)] + ["cout"]
+    c = on_bench(ripple_adder(bits), inputs, outputs)
+    add_lever(c, "cin", Direction.EAST)
+
+    def expected(*levers):
+        total = sum(bit << i % bits for i, bit in enumerate(levers[:-1])) + levers[-1]
+        return tuple(total >> i & 1 for i in range(bits + 1))
+    return Build(c, inputs + ["cin"], outputs, expected)
+
+
+BUILDS = {
+    "not": lambda bits: _gate(NOT, lambda a: 1 - a),
+    "or": lambda bits: _gate(OR, lambda a, b: a | b),
+    "and": lambda bits: _gate(AND, lambda a, b: a & b),
+    "xor": lambda bits: _gate(XOR, lambda a, b: a ^ b),
+    "half-adder": lambda bits: _half_adder(),
+    "full-adder": lambda bits: _full_adder(),
+    "adder": adder,
+}
+
+
+def check(build: Build, limit: int = 512) -> tuple[int, int]:
+    sim = Simulator(build.circuit)
+    count = 2 ** len(build.inputs)
+    cases = range(count) if count <= limit else random.Random(0).sample(range(count), limit)
+    right = 0
+    for n in cases:
+        bits = [n >> i & 1 for i in range(len(build.inputs))]
+        for name, bit in zip(build.inputs, bits):
+            sim.set(name, bit)
+        sim.settle()
+        right += tuple(map(sim.read, build.outputs)) == build.expected(*bits)
+    return right, len(cases)

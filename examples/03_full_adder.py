@@ -1,25 +1,18 @@
-from pathlib import Path
+from redstonegen import Circuit, settled, truth_table
 from redstonegen.adders import full_adder
-from redstonegen.exporters.datapack import write_datapack
-from redstonegen.exporters.litematic import write_litematic
+from redstonegen.bench import on_bench
+from redstonegen.exporters import save
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "build" / "full_adder"
+two = Circuit()
+two.merge(full_adder(), offset=(0, 0, 0), port_prefix="low_")
+two.merge(full_adder(), offset=(0, 0, 8), port_prefix="high_")
 
+inputs = ["low_a", "low_b", "high_a", "high_b"]
+outputs = ["low_sum", "high_sum"]
+c = on_bench(two, inputs, outputs)
 
-if __name__ == "__main__":
-    c = full_adder()
-    OUT.mkdir(parents=True, exist_ok=True)
+for (a0, b0, a1, b1), (s0, s1) in truth_table(c, inputs, outputs).items():
+    print(f"{a1}{a0} + {b1}{b0} = {s1}{s0} (mod 4)")
 
-    print(f"size: {c.size()}, blocks: {len(c)}")
-    print(f"ports: {sorted(c.ports.keys())}")
-
-    dp = write_datapack(c, OUT / "datapack",
-                        namespace="redstonegen", function_name="full_adder")
-    print(f"datapack: {dp}")
-
-    try:
-        lite = write_litematic(c, OUT / "full_adder.litematic", name="full_adder")
-        print(f"litematic: {lite}")
-    except ImportError as e:
-        print(f"(skipped litematic — {e})")
+for path in save(settled(c), "build/two_bits", "two_bits"):
+    print(path)

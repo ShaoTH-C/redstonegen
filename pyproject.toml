@@ -4,14 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "redstonegen"
-version = "0.0.1"
-description = "Programmatic Minecraft redstone circuit generator"
+version = "0.1.0"
+description = "Build Minecraft redstone circuits in Python, check them in a simulator, export them to the game"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
 litematic = ["litemapy>=0.10.0"]
-dev = ["pytest"]
+dev = ["pytest", "litemapy>=0.10.0"]
+
+[project.scripts]
+redstonegen = "redstonegen.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["redstonegen*"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+
+[tool.ruff]
+line-length = 110
