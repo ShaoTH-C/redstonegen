@@ -1,5 +1,6 @@
 {
   "minecraft:air": {},
+  "minecraft:black_concrete": {},
   "minecraft:comparator": {"facing": ["north", "south", "west", "east"], "mode": ["compare", "subtract"], "powered": ["true", "false"]},
   "minecraft:glass": {},
   "minecraft:lever": {"face": ["floor", "wall", "ceiling"], "facing": ["north", "south", "west", "east"], "powered": ["true", "false"]},

@@ -5,9 +5,8 @@ import pytest
 from readers import read_function, read_litematic
 
 from redstonegen import blocks
-from redstonegen.adders import ripple_adder
-from redstonegen.bench import on_bench
 from redstonegen.blocks import Direction, repeater, stone
+from redstonegen.builds import BUILDS
 from redstonegen.circuit import Circuit
 from redstonegen.exporters.datapack import MAX_COMMANDS, to_mcfunction, write_datapack
 from redstonegen.exporters.litematic import write_litematic
@@ -16,10 +15,9 @@ from redstonegen.simulator import Simulator, settled
 STATES = json.loads((Path(__file__).parent / "block_states.json").read_text())
 
 
-@pytest.fixture(scope="module")
-def adder():
-    names = [f"{n}{i}" for n in "ab" for i in range(4)]
-    return settled(on_bench(ripple_adder(4), names, [f"sum{i}" for i in range(4)] + ["cout"]))
+@pytest.fixture(scope="module", params=BUILDS)
+def circuit(request):
+    return settled(BUILDS[request.param](4).circuit)
 
 
 def corner_at(circuit, x, y, z):
@@ -49,39 +47,39 @@ def test_mcfunction_absolute_origin():
         to_mcfunction(c, origin="100 64")
 
 
-def test_function_rebuilds_the_circuit(adder, tmp_path):
-    root = write_datapack(adder, tmp_path / "pack", function_name="adder")
-    text = (root / "data/redstonegen/function/adder.mcfunction").read_text()
+def test_function_rebuilds_the_circuit(circuit, tmp_path):
+    root = write_datapack(circuit, tmp_path / "pack", function_name="it")
+    text = (root / "data/redstonegen/function/it.mcfunction").read_text()
     world = read_function(text, origin=(100, 64, -7))
-    assert world == corner_at(adder, 102, 64, -7 - adder.size()[2] // 2)
+    assert world == corner_at(circuit, 102, 64, -7 - circuit.size()[2] // 2)
 
 
-def test_support_is_there_before_the_part_on_it(adder):
+def test_support_is_there_before_the_part_on_it(circuit):
     placed = set()
-    mount = Simulator(adder).mount
-    for line in to_mcfunction(adder).splitlines():
+    mount = Simulator(circuit).mount
+    for line in to_mcfunction(circuit).splitlines():
         (p,) = read_function(line)
         assert p not in mount or mount[p] in placed, line
         placed.add(p)
 
 
-def test_exported_world_is_at_rest(adder):
-    sim = Simulator(Circuit(read_function(to_mcfunction(adder))))
+def test_exported_world_is_at_rest(circuit):
+    sim = Simulator(Circuit(read_function(to_mcfunction(circuit))))
     assert sim.settle() == 0
-    assert sim.snapshot().blocks == adder.blocks
+    assert sim.snapshot().blocks == circuit.blocks
 
 
-def test_every_state_exists_in_the_game(adder):
+def test_every_state_exists_in_the_game(circuit):
     parts = [blocks.dust(), blocks.torch(), blocks.lamp(), blocks.lever("wall"), blocks.button(),
              blocks.block_of_redstone(), blocks.observer(Direction.UP), blocks.piston(Direction.UP, sticky=True),
              blocks.piston(Direction.DOWN), blocks.comparator(Direction.EAST, "subtract")]
-    for block in {*adder.blocks.values(), *parts}:
+    for block in {*circuit.blocks.values(), *parts}:
         for key, value in block.properties:
             assert value in STATES[block.name][key], block
 
 
-def test_adder_states_leave_nothing_to_defaults(adder):
-    for block in set(adder.blocks.values()):
+def test_states_leave_nothing_to_defaults(circuit):
+    for block in set(circuit.blocks.values()):
         assert set(block.props_dict()) == set(STATES[block.name]), block
 
 
@@ -103,22 +101,22 @@ def test_big_clears_are_split_and_long_functions_refused():
         to_mcfunction(huge)
 
 
-def test_litematic_read_by_our_own_decoder(adder, tmp_path):
+def test_litematic_read_by_our_own_decoder(circuit, tmp_path):
     pytest.importorskip("litemapy")
-    root, world = read_litematic(write_litematic(adder, tmp_path / "adder.litematic", name="adder"))
-    assert world == corner_at(adder, 0, 0, 0)
+    root, world = read_litematic(write_litematic(circuit, tmp_path / "it.litematic", name="it"))
+    assert world == corner_at(circuit, 0, 0, 0)
     assert root["MinecraftDataVersion"] == 3953
-    assert root["Metadata"]["TotalBlocks"] == len(adder)
-    assert tuple(root["Metadata"]["EnclosingSize"][k] for k in "xyz") == adder.size()
+    assert root["Metadata"]["TotalBlocks"] == len(circuit)
+    assert tuple(root["Metadata"]["EnclosingSize"][k] for k in "xyz") == circuit.size()
 
 
-def test_litematic_read_by_litemapy(adder, tmp_path):
+def test_litematic_read_by_litemapy(circuit, tmp_path):
     litemapy = pytest.importorskip("litemapy")
-    path = write_litematic(adder, tmp_path / "adder.litematic", name="adder")
-    region = litemapy.Schematic.load(str(path)).regions["adder"]
+    path = write_litematic(circuit, tmp_path / "it.litematic", name="it")
+    region = litemapy.Schematic.load(str(path)).regions["it"]
     world = {p: blocks.Block.make(region[p].id, **dict(region[p].properties()))
              for p in region.block_positions() if region[p].id != "minecraft:air"}
-    assert world == corner_at(adder, 0, 0, 0)
+    assert world == corner_at(circuit, 0, 0, 0)
 
 
 def test_empty_circuit_has_no_litematic(tmp_path):

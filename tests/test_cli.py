@@ -1,14 +1,26 @@
+from graphlib import TopologicalSorter
+
 import pytest
 from readers import read_function
 
 from redstonegen.__main__ import main
 from redstonegen.builds import BUILDS, check
+from redstonegen.simulator import Simulator
 
 
 @pytest.mark.parametrize("name", BUILDS)
 def test_every_build_is_right(name):
     build = BUILDS[name](2)
     assert check(build) == (2 ** len(build.inputs),) * 2
+
+
+@pytest.mark.parametrize("name", BUILDS)
+def test_no_loops(name):
+    sim = Simulator(BUILDS[name](4).circuit)
+    graph = {net: {q for p in cells for q in sim.feeds[p]} for net, cells in sim.nets.items()}
+    for p, sources in sim.inputs.items():
+        graph[p] = {sim.net_of.get(q, q) for q in (*sources, *sim.locks.get(p, ()))}
+    TopologicalSorter(graph).prepare()
 
 
 def test_check_notices_a_wrong_circuit():
