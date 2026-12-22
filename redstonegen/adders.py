@@ -1,44 +1,48 @@
+from . import blocks
+from .blocks import Direction
 from .circuit import Circuit
-from .gates import AND, OR, XOR
+from .gates import XOR, cell, rails
 
 
-def half_adder() -> Circuit:
-    c = Circuit()
-    xor_g = XOR()
-    and_g = AND()
-
-    c.merge(xor_g, offset=(0, 0, 0),  port_prefix="sum_")
-    c.merge(and_g, offset=(0, 0, 8),  port_prefix="carry_")
-
-    c.set_port("a_xor", *c.ports["sum_in_a_raw"])
-    c.set_port("b_xor", *c.ports["sum_in_b_raw"])
-    c.set_port("a_and", *c.ports["carry_in_a"])
-    c.set_port("b_and", *c.ports["carry_in_b"])
-    c.set_port("sum",   *c.ports["sum_out"])
-    c.set_port("carry", *c.ports["carry_out"])
+def half_adder(a: str = "light_blue", b: str = "orange", out: str = "lime") -> Circuit:
+    c = rails(7, blocks.concrete(a), blocks.concrete(b)).merge(XOR(a, b, out))
+    cell(c, 6, 1, 1)
+    c.place(7, 0, 3, blocks.wall_torch(Direction.EAST))
+    c.place(8, -1, 3, blocks.stone()).place(8, 0, 3, blocks.dust())
+    c.fill((6, 2, 3), (7, 2, 3), blocks.concrete(out))
+    c.fill((6, 3, 3), (7, 3, 3), blocks.dust())
+    c.ports = {"a": (0, 1, 0), "b": (0, 1, 6), "sum": (7, 3, 3), "carry": (8, 0, 3)}
     return c
 
 
 def full_adder() -> Circuit:
-    c = Circuit()
-    xor_ab   = XOR()
-    xor_sum  = XOR()
-    and_ab   = AND()
-    and_cinx = AND()
-    or_cout  = OR()
+    carry = blocks.concrete("yellow")
+    c = half_adder(out="white")
+    c.merge(half_adder(a="yellow", b="white"), (7, 2, -3), "second_")
 
-    c.merge(xor_ab,   offset=(0,  0, 0),  port_prefix="xab_")
-    c.merge(xor_sum,  offset=(20, 0, 0),  port_prefix="xsum_")
-    c.merge(and_ab,   offset=(0,  0, 10), port_prefix="aab_")
-    c.merge(and_cinx, offset=(20, 0, 10), port_prefix="acx_")
-    c.merge(or_cout,  offset=(40, 0, 5),  port_prefix="or_")
+    def wire(*cells):
+        for x, y, z in cells:
+            c.place(x, y - 1, z, carry).place(x, y, z, blocks.dust())
 
-    c.set_port("A_into_xab",  *c.ports["xab_in_a_raw"])
-    c.set_port("A_into_aab",  *c.ports["aab_in_a"])
-    c.set_port("B_into_xab",  *c.ports["xab_in_b_raw"])
-    c.set_port("B_into_aab",  *c.ports["aab_in_b"])
-    c.set_port("Cin_into_xsum", *c.ports["xsum_in_b_raw"])
-    c.set_port("Cin_into_acx",  *c.ports["acx_in_a"])
-    c.set_port("S",    *c.ports["xsum_out"])
-    c.set_port("Cout", *c.ports["or_out"])
+    wire((14, 3, -3), (16, 3, -3))
+    c.place(15, 2, -3, carry).place(15, 3, -3, blocks.repeater(Direction.WEST))
+    wire(*((x, 0, 3) for x in range(8, 15)), (15, 1, 3), (16, 2, 3))
+    wire(*((x, 2, 0) for x in (15, 16)), (16, 2, 1), (16, 2, 2))
+    wire((16, 2, 4), (16, 3, 5))
+
+    c.fill((15, 4, 0), (17, 4, 0), blocks.concrete("lime"))
+    c.fill((15, 5, 0), (17, 5, 0), blocks.dust())
+    c.ports = {"a": (0, 1, 0), "b": (0, 1, 6), "cin": (16, 3, -3),
+               "sum": (17, 5, 0), "cout": (16, 3, 5)}
     return c
+
+
+def ripple_adder(bits: int = 4) -> Circuit:
+    c = Circuit()
+    for i in range(bits):
+        c.merge(full_adder(), (0, 0, 8 * i), f"{i}_")
+    z = 8 * bits - 3
+    c.place(17, 2, z, blocks.concrete("yellow")).place(17, 3, z, blocks.dust())
+    ports = {f"{name}{i}": c.ports[f"{i}_{name}"] for i in range(bits) for name in ("a", "b", "sum")}
+    c.ports = {**ports, "cin": c.ports["0_cin"], "cout": (17, 3, z)}
+    return c.mirrored()
