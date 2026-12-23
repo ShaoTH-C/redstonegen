@@ -1,3 +1,5 @@
+from html import escape
+from itertools import accumulate
 from math import cos, radians
 
 from .blocks import Block, Direction
@@ -24,6 +26,7 @@ DUST_OFF, DUST_LOW, DUST_HIGH = "#6b3a3a", "#a3281f", "#ff3b1f"
 WOOD, IRON = "#7a5c3e", "#8d9199"
 TORCH_ON, TORCH_OFF = "#ff5a2a", "#5a3230"
 LAMP_ON, LAMP_OFF = ("#ffd15c", "#fff0b8"), ("#7d5a3c", "#93704e")
+INK, LETTERS = "#7d8590", 26
 
 
 def mix(a: str, b: str, t: float) -> str:
@@ -38,23 +41,11 @@ def shade(color: str, light: float) -> str:
 class Canvas:
     def __init__(self):
         self.shapes = []
-        self.xs, self.ys = [], []
 
     def face(self, color: str, *corners) -> None:
-        points = []
-        for x, y, z in corners:
-            points.append((round((x + z) * SPREAD * UNIT, 1), round(((z - x) / 2 - y) * UNIT, 1)))
-        self.xs += [p[0] for p in points]
-        self.ys += [p[1] for p in points]
+        points = tuple((round((x + z) * SPREAD * UNIT, 1), round(((z - x) / 2 - y) * UNIT, 1))
+                       for x, y, z in corners)
         self.shapes.append((color, points))
-
-    def _path(self, points) -> str:
-        (x, y), *rest = points
-        out = f"M{x:g},{y:g}l"
-        for nx, ny in rest:
-            out += f"{nx - x:.3g},{ny - y:.3g} "
-            x, y = nx, ny
-        return out.rstrip() + "z"
 
     def box(self, lo, hi, color: str, top=True, west=True, south=True, inset=None) -> None:
         (x0, y0, z0), (x1, y1, z1) = lo, hi
@@ -75,21 +66,21 @@ class Canvas:
                 self.face(shade(inset, .78), (x0 + m, y0 + m, z1), (x1 - m, y0 + m, z1),
                           (x1 - m, y1 - m, z1), (x0 + m, y1 - m, z1))
 
-    def svg(self, title: str) -> str:
-        pad = UNIT
-        x0, y0 = min(self.xs) - pad, min(self.ys) - pad
-        width, height = max(self.xs) + pad - x0, max(self.ys) + pad - y0
-        view = f"{x0:.0f} {y0:.0f} {width:.0f} {height:.0f}"
-        out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" role="img" {STROKE}>']
-        out.append(f"<title>{title}</title>")
-        colors = dict.fromkeys(color for color, _ in self.shapes)
-        rules = (f".r{c[1:]}{{fill:{c};stroke:{shade(c, .8)}}}" for c in colors)
-        out.append(f"<style>{''.join(rules)}</style>")
-        out += [f'<path class="r{c[1:]}" d="{self._path(points)}"/>' for c, points in self.shapes]
-        return "\n".join(out) + "\n</svg>\n"
+
+def _path(points) -> str:
+    (x, y), *rest = points
+    out = f"M{x:g},{y:g}l"
+    for nx, ny in rest:
+        out += f"{nx - x:.3g},{ny - y:.3g} "
+        x, y = nx, ny
+    return out.rstrip() + "z"
 
 
-def to_svg(circuit: Circuit, title: str = "Redstone circuit") -> str:
+def _paint(color: str | None) -> str:
+    return f"fill:{color};stroke:{shade(color, .8)}" if color else "fill:none;stroke:none"
+
+
+def _draw(circuit: Circuit) -> list:
     kind = Simulator(circuit).kind
     canvas = Canvas()
     for p, block in sorted(circuit, key=lambda item: (item[0][2] - item[0][0] + item[0][1], item[0][1])):
@@ -97,7 +88,56 @@ def to_svg(circuit: Circuit, title: str = "Redstone circuit") -> str:
             _full(canvas, p, block, kind)
         elif p in kind:
             PARTS[kind[p]](canvas, p, block)
-    return canvas.svg(title)
+    return canvas.shapes
+
+
+def to_svg(circuit: Circuit, title: str = "Redstone circuit") -> str:
+    return animate([(circuit, 1, "")], title)
+
+
+def animate(steps: list[tuple[Circuit, float, str]], title: str = "Redstone circuit") -> str:
+    # steps: (snapshot, seconds, caption), all of the same circuit
+    circuits, seconds, captions = zip(*steps)
+    *starts, total = accumulate(seconds, initial=0)
+    frames = [_draw(circuit) for circuit in circuits]
+    names, rules, body = {}, [], []
+
+    def look(colors) -> str:
+        if colors not in names:
+            rule = _paint(colors[0])
+            if len(set(colors)) == 1:
+                name = f"r{colors[0][1:]}"
+            else:
+                name = f"a{len(names)}"
+                rule += f";animation:{name} {total:g}s step-end infinite"
+                cuts = (f"{100 * t / total:.4g}%{{{_paint(c)}}}"
+                        for t, c, before in zip(starts, colors, ("", *colors)) if c != before)
+                rules.append(f"@keyframes {name}{{{''.join(cuts)}}}")
+            names[colors] = name
+            rules.append(f".{name}{{{rule}}}")
+        return names[colors]
+
+    for layer in zip(*frames, strict=True):
+        for points in dict.fromkeys(points for _, points in layer):
+            colors = tuple(color if at == points else None for color, at in layer)
+            body.append(f'<path class="{look(colors)}" d="{_path(points)}"/>')
+
+    xs, ys = zip(*(point for shapes in frames for _, points in shapes for point in points))
+    x0, y0, x1, y1 = min(xs) - UNIT, min(ys) - UNIT, max(xs) + UNIT, max(ys) + UNIT
+    left, bottom = x1 - UNIT - 0.6 * LETTERS * max(map(len, captions)), y1 - UNIT
+    for words in dict.fromkeys(captions):
+        if words:
+            colors = tuple(INK if caption == words else None for caption in captions)
+            body.append(f'<text class="{look(colors)}" x="{left:.0f}" y="{bottom:.0f}">{escape(words)}</text>')
+    if any(captions):
+        rules.append(f"text{{font:600 {LETTERS}px ui-monospace,Consolas,monospace;stroke-width:0}}")
+    if len(steps) > 1:
+        rules.append("@media(prefers-reduced-motion:reduce){*{animation:none!important}}")
+
+    view = f"{x0:.0f} {y0:.0f} {x1 - x0:.0f} {y1 - y0:.0f}"
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" role="img" {STROKE}>',
+        f"<title>{escape(title)}</title>", f"<style>{''.join(rules)}</style>", *body, "</svg>", ""])
 
 
 def _full(canvas: Canvas, p, block: Block, kind) -> None:
