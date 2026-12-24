@@ -90,6 +90,16 @@ def test_pack_mcmeta(tmp_path):
     assert pack["supported_formats"] == [48, 81] and pack["pack_format"] == 48
 
 
+@pytest.mark.parametrize("name", ["MyAdder", "my adder", "gates/adder", ""])
+def test_names_with_other_characters_are_refused(name, tmp_path):
+    c = Circuit().place(0, 0, 0, stone())
+    with pytest.raises(ValueError, match="a-z, 0-9"):
+        write_datapack(c, tmp_path, function_name=name)
+    with pytest.raises(ValueError, match="a-z, 0-9"):
+        write_datapack(c, tmp_path, namespace=name)
+    assert not list(tmp_path.iterdir())
+
+
 def test_big_clears_are_split_and_long_functions_refused():
     wide = Circuit().place(0, 0, 0, stone()).place(299, 1, 199, stone())
     text = to_mcfunction(wide, clear=True)

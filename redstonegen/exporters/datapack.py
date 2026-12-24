@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from ..circuit import Circuit
@@ -50,6 +51,10 @@ def _boxes(circuit: Circuit):
 
 def write_datapack(circuit: Circuit, out_dir: str | Path, namespace: str = "redstonegen",
                    function_name: str = "build", description: str = "Made with redstonegen") -> Path:
+    for name in (namespace, function_name):
+        if not re.fullmatch("[a-z0-9_.-]+", name):
+            raise ValueError(f"names can only have a-z, 0-9, _, - and ., not {name!r}")
+
     (x0, y0, z0), _ = circuit.bbox()
     depth = circuit.size()[2]
     placed = Circuit().merge(circuit, (2 - x0, -y0, -z0 - depth // 2))
