@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Build Minecraft redstone circuits in Python, check them in a simulator, export them to the game"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Bob Shao" }]
 dependencies = []
 
 [project.optional-dependencies]
@@ -16,6 +18,9 @@ dev = ["pytest", "litemapy>=0.11.0b0"]
 
 [project.scripts]
 redstonegen = "redstonegen.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/ShaoTH-C/redstonegen"
 
 [tool.setuptools.packages.find]
 include = ["redstonegen*"]
