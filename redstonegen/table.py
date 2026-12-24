@@ -7,8 +7,8 @@ EAST, SOUTH = Direction.EAST, Direction.SOUTH
 
 def lookup_table(rows: dict[tuple, tuple]) -> Circuit:
     # inputs run east, plain and inverted, above one line per row that runs south
-    rows = {bits: out for bits, out in rows.items() if any(out)}
     n, k = len(next(iter(rows))), len(next(iter(rows.values())))
+    rows = {bits: out for bits, out in rows.items() if any(out)}
     first, end, turn = 8, 8 + 2 * len(rows), 4 * n
     c = Circuit()
 

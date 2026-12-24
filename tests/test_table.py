@@ -25,6 +25,10 @@ def test_missing_rows_are_zero():
     assert run({(0, 1): (1,), (1, 0): (1,)}, 2, 1) == {(0, 0): (0,), (0, 1): (1,), (1, 0): (1,), (1, 1): (0,)}
 
 
+def test_all_zeros():
+    assert run({(0, 0): (0, 0), (1, 1): (0, 0)}, 2, 2) == {bits: (0, 0) for bits in product((0, 1), repeat=2)}
+
+
 def test_none_matches_both():
     table = run({(1, None, None): (1,), (None, 1, 1): (1,)}, 3, 1)
     assert table == {(a, b, c): (a | b & c,) for a, b, c in product((0, 1), repeat=3)}
