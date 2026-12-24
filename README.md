@@ -6,14 +6,14 @@
 
 ![The 4-bit adder goes from 15 + 0 to 15 + 1 and the carry runs through all four bits](docs/adder.svg)
 
-This is the 4-bit adder working out 15 + 1. Blue and orange carry the two numbers, yellow the carry and green the sum. The carry needs 12 redstone ticks to get through, and the picture is slowed down.
+This is the 4-bit adder working out 15 + 1. Blue and orange carry the two numbers, yellow the carry and green the sum. The result is ready after 12 redstone ticks, and the picture is slowed down.
 
 **Features**
 
 - Logic gates, adders of up to 32 bits, a hex display and a 4-bit calculator
 - Turns any truth table into a circuit
 - Simulates dust, torches, repeaters, levers and lamps tick by tick, by the rules of Java Edition
-- Exports data packs for Java Edition 1.21 to 26.4.1, and `.litematic` files for [Litematica](https://github.com/maruohon/litematica)
+- Exports data packs for Java Edition 1.21 to 26.4.1, and `.litematic` files for [Litematica](https://modrinth.com/mod/litematica)
 - Draws circuits as SVG, still or switching
 - Pure Python with no required dependencies
 
@@ -94,7 +94,7 @@ sim.settle()
 assert sim.read("out0")
 ```
 
-`settle` runs until nothing changes any more and returns how many redstone ticks that took, `tick` advances by one. The simulator knows dust, torches, repeaters, levers, lamps and full blocks, and raises an error for anything else.
+`settle` runs until nothing changes any more and returns how many redstone ticks that took, `tick` advances by one. The simulator knows dust, torches, repeaters, levers, lamps, redstone blocks, stone, smooth stone, glass, concrete, wool, planks and colored terracotta, and raises an error for anything else.
 
 ### Exporting
 
@@ -108,7 +108,7 @@ This writes the same three files as the command line. The levers and lamps start
 
 ### Combining circuits
 
-A `Circuit` is a grid of blocks with named ports. `place` and `fill` set blocks, `merge` copies in another circuit at an offset, and `wire` lays dust along a path with repeaters where the signal would run out. As in the game, x goes east, y up and z south.
+A `Circuit` is a grid of blocks with named ports. `place` and `fill` set blocks, `merge` copies in another circuit at an offset, and `wire` from `redstonegen.wire` lays dust along a path with repeaters where the signal would run out. As in the game, x goes east, y up and z south.
 
 ```python
 from redstonegen import Circuit, truth_table
