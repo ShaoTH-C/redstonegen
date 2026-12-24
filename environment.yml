@@ -6,4 +6,4 @@ dependencies:
   - pip
   - pytest
   - pip:
-      - litemapy>=0.11.0b0
+      - -e .[litematic]
