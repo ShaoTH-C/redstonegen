@@ -8,6 +8,7 @@ from redstonegen import blocks
 from redstonegen.blocks import Direction, repeater, stone
 from redstonegen.builds import BUILDS
 from redstonegen.circuit import Circuit
+from redstonegen.exporters import save
 from redstonegen.exporters.datapack import MAX_COMMANDS, to_mcfunction, write_datapack
 from redstonegen.exporters.litematic import write_litematic
 from redstonegen.simulator import Simulator, settled
@@ -97,6 +98,12 @@ def test_names_with_other_characters_are_refused(name, tmp_path):
         write_datapack(c, tmp_path, function_name=name)
     with pytest.raises(ValueError, match="a-z, 0-9"):
         write_datapack(c, tmp_path, namespace=name)
+    assert not list(tmp_path.iterdir())
+
+
+def test_save_leaves_nothing_behind_when_it_fails(tmp_path):
+    with pytest.raises(ValueError, match="no simulation rules"):
+        save(Circuit().place(0, 0, 0, blocks.observer(Direction.UP)), tmp_path, "it")
     assert not list(tmp_path.iterdir())
 
 
