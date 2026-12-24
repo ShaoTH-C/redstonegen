@@ -4,6 +4,7 @@ import pytest
 from readers import read_function
 
 from redstonegen.__main__ import main
+from redstonegen.blocks import lamp
 from redstonegen.builds import BUILDS, check
 from redstonegen.simulator import Simulator
 
@@ -12,6 +13,7 @@ from redstonegen.simulator import Simulator
 def test_every_build_is_right(name):
     build = BUILDS[name](2)
     assert check(build) == (2 ** len(build.inputs),) * 2
+    assert {build.circuit.blocks[build.circuit.port(p)] for p in build.outputs} == {lamp()}
 
 
 @pytest.mark.parametrize("name", BUILDS)

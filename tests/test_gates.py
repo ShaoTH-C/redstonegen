@@ -56,7 +56,7 @@ def test_half_adder():
 
 def test_full_adder():
     adder = full_adder()
-    bench = on_bench(adder, ["a", "b"], ["sum"])
+    bench = on_bench(adder, ["a", "b"], ["sum", "cout"])
     add_lever(bench, "cin", Direction.EAST)
     sim = Simulator(bench)
     for bits in product((0, 1), repeat=3):

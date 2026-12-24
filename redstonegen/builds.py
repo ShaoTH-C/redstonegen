@@ -31,7 +31,7 @@ def _half_adder() -> Build:
 
 
 def _full_adder() -> Build:
-    c = on_bench(full_adder(), ["a", "b"], ["sum"])
+    c = on_bench(full_adder(), ["a", "b"], ["sum", "cout"])
     add_lever(c, "cin", Direction.EAST)
     return Build(c, ["a", "b", "cin"], ["sum", "cout"], lambda *bits: (sum(bits) % 2, sum(bits) // 2))
 

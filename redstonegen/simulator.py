@@ -278,6 +278,9 @@ class Simulator:
     def strength(self, where: str | Coord) -> int:
         return self.power[self._at(where)]
 
+    def can_power(self, where: str | Coord, side: Direction) -> bool:
+        return bool(self._weak(self._at(where), side.opposite()))
+
     def snapshot(self) -> Circuit:
         out = Circuit(ports=dict(self.circuit.ports))
         for p, block in self.circuit:
