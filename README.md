@@ -4,9 +4,9 @@
 
 > Build Minecraft redstone circuits in Python and export them as data packs.
 
-![The 4-bit adder goes from 15 + 0 to 15 + 1 and the carry runs through all four bits](docs/adder.svg)
+![4-bit adder](docs/adder.svg)
 
-This is the 4-bit adder working out 15 + 1. Blue and orange carry the two numbers, yellow the carry and green the sum. The result is ready after 12 redstone ticks, and the picture is slowed down.
+When the input changes from 15 + 0 to 15 + 1, the carry ripples through all four bits. Blue and orange carry the two numbers, yellow the carry and green the sum. The result is ready after 12 redstone ticks, and the picture is slowed down.
 
 **Features**
 
@@ -62,7 +62,7 @@ Copy `build/adder/datapack` to `<world>/datapacks/adder`. Then, with cheats on, 
 
 The circuit appears on the ground, starting two blocks east of you. The space it needs is cleared first.
 
-![The calculator with the digit d on its display](docs/calculator.svg)
+![Hex calculator](docs/calculator.svg)
 
 This is `redstonegen calculator --on a0 a1 a2 b1 b2`, which shows 7 + 6 as d, 13 in hex. The digit lies flat on the ground, so fly up and face north to read it.
 
